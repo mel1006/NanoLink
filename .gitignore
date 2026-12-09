@@ -1,0 +1,14 @@
+*.iml
+.gradle
+.kotlin/
+/local.properties
+/.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+/ABNAHME.md
+/EINRICHTUNG.md
+/UMSETZUNGSPLAN.md
+/app/nanoleaf-alarm-codex-plan.md
