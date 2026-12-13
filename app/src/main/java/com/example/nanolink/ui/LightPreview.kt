@@ -4,6 +4,9 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.Button
@@ -16,12 +19,15 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -45,35 +51,47 @@ internal fun LightPreviewCard(start: Int, target: Int) {
     }
     DashboardCard(R.string.ui_preview) {
         Hint(R.string.ui_preview_hint)
-        Canvas(
-            Modifier.fillMaxWidth().height(116.dp),
-        ) {
-            val corner = CornerRadius(14.dp.toPx())
-            val panel = lerp(Color(0xFF2C292B), Color(0xFFFFD188), brightness / 100f)
-            drawRoundRect(
-                Brush.verticalGradient(listOf(Color(0xFF13151F), lerp(Color(0xFF201B24), panel, 0.3f))),
-                cornerRadius = corner,
-            )
-            val gap = 4.dp.toPx()
-            val edge = (size.height * 0.54f).coerceAtMost((size.width - gap * 4) / 5)
-            if (edge > 0) {
-                val left = (size.width - (edge * 5 + gap * 4)) / 2
-                val top = (size.height - edge) / 2
-                repeat(5) { index ->
-                    drawRoundRect(
-                        brush = Brush.linearGradient(listOf(lerp(panel, Color.White, 0.11f), panel)),
-                        topLeft = Offset(left + index * (edge + gap), top),
-                        size = Size(edge, edge),
-                        cornerRadius = CornerRadius(4.dp.toPx()),
-                    )
+        Box(Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(16.dp))) {
+            Canvas(Modifier.matchParentSize()) {
+                val intensity = brightness / 100f
+                val panel = lerp(Color(0xFF51424A), Color(0xFFFFD394), intensity)
+                drawRect(Color(0xFF28212D))
+                drawRect(
+                    Brush.radialGradient(
+                        listOf(panel.copy(alpha = .14f + .38f * intensity), Color.Transparent),
+                        center, size.width * .55f,
+                    ),
+                )
+                // Five square Canvas panels sharing edges along a diagonal grid.
+                val halfDiagonal = minOf(size.width / 7f, size.height / 3.8f)
+                val edge = halfDiagonal * 1.4142f - 2.dp.toPx()
+                if (edge > 0) {
+                    repeat(5) { i ->
+                        val tile = Offset(
+                            center.x + (i - 2) * halfDiagonal,
+                            center.y + (if (i % 2 == 0) .5f else -.5f) * halfDiagonal,
+                        )
+                        rotate(45f, tile) {
+                            drawRoundRect(
+                                Brush.linearGradient(
+                                    listOf(lerp(panel, Color.White, .18f), panel),
+                                    tile - Offset(edge / 2, edge / 2), tile + Offset(edge / 2, edge / 2),
+                                ),
+                                topLeft = tile - Offset(edge / 2, edge / 2),
+                                size = Size(edge, edge),
+                                cornerRadius = CornerRadius(3.dp.toPx()),
+                            )
+                        }
+                    }
                 }
             }
+            Text(
+                stringResource(R.string.ui_brightness_value, brightness.roundToInt()),
+                color = Color.White, style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 12.dp, vertical = 6.dp)
+                    .testTag("preview-brightness"),
+            )
         }
-        Text(
-            stringResource(R.string.ui_brightness_value, brightness.roundToInt()),
-            style = MaterialTheme.typography.labelLarge,
-            modifier = Modifier.testTag("preview-brightness"),
-        )
         Button(
             onClick = {
                 progress = 0f

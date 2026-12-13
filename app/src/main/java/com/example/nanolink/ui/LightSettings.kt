@@ -1,6 +1,9 @@
 package com.example.nanolink.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,7 +65,6 @@ internal fun LightSettingsCard(settings: SyncSettings, actions: DashboardActions
             unit = R.string.ui_brightness_value,
             tag = "target-brightness",
         ) { value -> actions.updateSettings { it.copy(targetBrightness = value) } }
-        Hint(R.string.ui_hardware_limits)
     }
 }
 
@@ -104,9 +106,14 @@ private fun SettingSlider(
     val title = stringResource(label)
     val formatted = stringResource(unit, pending)
     Column {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
-            Text(formatted, style = MaterialTheme.typography.labelLarge)
+            Text(
+                formatted, style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.background(MaterialTheme.colorScheme.primaryContainer, CircleShape)
+                    .padding(horizontal = 10.dp, vertical = 3.dp),
+            )
         }
         Slider(
             value = pending.toFloat(),

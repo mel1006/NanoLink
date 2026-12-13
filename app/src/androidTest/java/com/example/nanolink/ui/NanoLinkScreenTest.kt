@@ -44,11 +44,32 @@ class NanoLinkScreenTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun sectionsKeepDailyControlsAccessibleAndRememberPairingInput() {
+        show(withAccess)
+
+        compose.onNodeWithTag("sync").assertExists()
+        compose.onNodeWithTag("lead-minutes").assertExists()
+        compose.onNodeWithTag("preview").assertExists()
+        compose.onNodeWithTag("canvas-ip").assertDoesNotExist()
+        node(R.string.ui_last_result).assertDoesNotExist()
+
+        node(R.string.ui_setup).performClick()
+        compose.onNodeWithTag("sync").assertDoesNotExist()
+        compose.onNodeWithTag("canvas-ip").performScrollTo().performTextInput("192.168.")
+        node(R.string.ui_daily).performClick()
+        compose.onNodeWithTag("sync").assertExists()
+        node(R.string.ui_setup).performClick()
+        compose.onNodeWithTag("canvas-ip").assertTextContains("192.168.")
+    }
+
+    @Test
     fun missingAlarmAndPermissionsExposeSystemActions() {
         val model = show(DashboardState())
 
         node(R.string.ui_no_alarm).assertExists()
         node(R.string.ui_no_start).assertExists()
+        node(R.string.ui_device).assertDoesNotExist()
+        node(R.string.ui_finish_setup).performScrollTo().performClick()
         node(R.string.ui_exact_needed).performScrollTo().assertExists()
         node(R.string.ui_exact_action).performScrollTo().performClick()
         node(R.string.ui_lan_needed).performScrollTo().assertExists()
@@ -66,6 +87,7 @@ class NanoLinkScreenTest {
     fun manualPairingAndPreviewRouteToDifferentActions() {
         val model = show(withAccess)
 
+        node(R.string.ui_setup).performClick()
         val pair = compose.onNodeWithTag("pair")
         pair.performScrollTo().assertIsNotEnabled()
         compose.onNodeWithTag("canvas-ip").performScrollTo().performTextInput(" 192.168.1.40 ")
@@ -73,6 +95,8 @@ class NanoLinkScreenTest {
         node("Canvas Schlafzimmer").performScrollTo().assertExists()
         node(R.string.ui_firmware, "1.2.3").assertExists()
 
+        node(R.string.ui_daily).performClick()
+        node(R.string.ui_finish_setup).assertDoesNotExist()
         val preview = compose.onNodeWithTag("preview")
         preview.performScrollTo().performClick()
         compose.waitForIdle()
@@ -80,6 +104,7 @@ class NanoLinkScreenTest {
             .assertTextContains(message(R.string.ui_brightness_value, 60))
         compose.runOnIdle { assertEquals(0, model.hardwareTests) }
 
+        node(R.string.ui_setup).performClick()
         compose.onNodeWithTag("hardware-test").performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(listOf("192.168.1.40"), model.pairedHosts)
@@ -99,7 +124,9 @@ class NanoLinkScreenTest {
         val alarm = Instant.parse("2026-12-10T03:10:00Z")
         val expected = Instant.parse("2026-12-10T02:40:00Z")
         compose.runOnIdle { model.reportAlarm(alarm) }
-        node(formatted(alarm)).assertExists()
+        val locale = context.resources.configuration.locales[0]
+        node(alarm.atZone(zone).format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)))
+            .assertExists()
         node(formatted(expected)).assertExists()
         node(R.string.ui_filtered_alarm).assertDoesNotExist()
 
@@ -116,6 +143,7 @@ class NanoLinkScreenTest {
     @Test
     fun unreachableCanvasOffersDiscoveryAndRejectedTokenOffersPairing() {
         val model = show(withAccess.copy(controller = paired, canvasFailure = CanvasFailure.UNREACHABLE))
+        node(R.string.ui_setup).performClick()
         node(R.string.ui_error_unreachable).performScrollTo().assertExists()
         node(R.string.ui_rediscover).performScrollTo().performClick()
         node(R.string.ui_device_found, "Canvas Schlafzimmer", "192.168.1.41")
@@ -140,6 +168,7 @@ class NanoLinkScreenTest {
         val delivery = DeliveryResult(Occurrence(earlyAlarm, 1), DeliveryStatus.INVALID_TOKEN, now)
         show(withAccess.copy(controller = paired, lastDelivery = delivery))
 
+        node(R.string.ui_setup).performClick()
         node(R.string.ui_last_result).performScrollTo().assertExists()
         node(R.string.ui_error_token).performScrollTo().assertExists()
         compose.onNodeWithTag("delivery-repair").performScrollTo().performClick()
@@ -151,6 +180,7 @@ class NanoLinkScreenTest {
         val delivery = DeliveryResult(Occurrence(earlyAlarm, 1), DeliveryStatus.IN_PROGRESS, now)
         val model = show(withAccess.copy(controller = paired, lastDelivery = delivery))
 
+        node(R.string.ui_setup).performClick()
         node(R.string.ui_outcome_in_progress).performScrollTo().assertExists()
         node(R.string.ui_outcome_unknown).assertDoesNotExist()
         compose.runOnIdle {

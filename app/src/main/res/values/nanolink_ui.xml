@@ -1,8 +1,10 @@
 <resources>
-    <string name="ui_subtitle">Aufwachlicht</string>
+    <string name="ui_daily">Aufwachlicht</string>
+    <string name="ui_setup">Einrichtung &amp; Diagnose</string>
+    <string name="ui_finish_setup">Einrichtung abschließen</string>
     <string name="ui_next_alarm">Nächster Android-Wecker</string>
     <string name="ui_no_alarm">Kein Wecker gemeldet</string>
-    <string name="ui_alarm_hint">Android meldet einen Wecker. Er kann auch aus einer anderen Wecker-App stammen.</string>
+    <string name="ui_set_alarm_hint">Stelle einen Wecker in deiner Wecker-App.</string>
     <string name="ui_light_start">Lichtstart</string>
     <string name="ui_no_start">Kein Start geplant</string>
     <string name="ui_filtered_alarm">Wecker liegt außerhalb des Morgenfensters (04:00 bis vor 11:00 Uhr).</string>

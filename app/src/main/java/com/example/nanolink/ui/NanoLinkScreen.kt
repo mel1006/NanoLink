@@ -1,6 +1,16 @@
 package com.example.nanolink.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,11 +28,13 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -32,9 +44,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
@@ -72,67 +88,126 @@ fun NanoLinkScreen(
     actions: DashboardActions,
     modifier: Modifier = Modifier,
 ) {
-    var recoveryRequested by remember { mutableIntStateOf(0) }
+    var setupOpen by rememberSaveable { mutableStateOf(false) }
+    val sections = rememberSaveableStateHolder()
+    BackHandler(enabled = setupOpen) { setupOpen = false }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge)
-                        Text(
-                            stringResource(R.string.ui_subtitle),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column {
+                TopAppBar(title = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Image(
+                            painterResource(R.drawable.ic_sunrise), contentDescription = null,
+                            modifier = Modifier.size(36.dp).background(Color(0xFF493147), CircleShape).padding(5.dp),
                         )
+                        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
                     }
-                },
-            )
+                })
+                Row(
+                    Modifier.align(Alignment.CenterHorizontally).widthIn(max = 680.dp).fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                        .selectableGroup().padding(4.dp),
+                ) {
+                    SectionTab(R.string.ui_daily, !setupOpen, { setupOpen = false }, Modifier.weight(1f))
+                    SectionTab(R.string.ui_setup, setupOpen, { setupOpen = true }, Modifier.weight(1.35f))
+                }
+            }
         },
     ) { padding ->
         Box(
             Modifier.fillMaxSize().padding(padding).imePadding(),
             contentAlignment = Alignment.TopCenter,
         ) {
-            Column(
-                Modifier
-                    .widthIn(max = 680.dp)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                AlarmCard(state, actions)
-                AccessCards(state, actions)
-                CanvasCard(state, actions, recoveryRequested)
-                DeliveryCard(state, actions) { recoveryRequested++ }
-                LightSettingsCard(state.settings, actions)
-                LightPreviewCard(state.settings.startBrightness, state.settings.targetBrightness)
+            sections.SaveableStateProvider(if (setupOpen) "setup" else "daily") {
+                Column(
+                    Modifier
+                        .widthIn(max = 680.dp)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    if (setupOpen) {
+                        var recoveryRequested by remember { mutableIntStateOf(0) }
+                        AccessCards(state, actions)
+                        CanvasCard(state, actions, recoveryRequested)
+                        DeliveryCard(state, actions) { recoveryRequested++ }
+                    } else {
+                        AlarmCard(state, actions)
+                        if (state.controller == null || !state.exactAlarmAccess || !state.localNetworkAccess) {
+                            OutlinedButton(onClick = { setupOpen = true }, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(R.string.ui_finish_setup))
+                            }
+                        }
+                        LightSettingsCard(state.settings, actions)
+                        LightPreviewCard(state.settings.startBrightness, state.settings.targetBrightness)
+                    }
+                }
             }
         }
     }
 }
 
 @Composable
+private fun SectionTab(@StringRes label: Int, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Tab(
+        selected = selected, onClick = onClick,
+        modifier = modifier.clip(RoundedCornerShape(15.dp))
+            .background(if (selected) colors.onSurface else Color.Transparent),
+        selectedContentColor = colors.surface,
+        unselectedContentColor = colors.onSurfaceVariant,
+    ) {
+        Box(Modifier.heightIn(min = 48.dp).padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
 private fun AlarmCard(state: DashboardState, actions: DashboardActions) {
-    val alarmTime = state.nextAlarm?.let { formatTime(it, state.zone) }
+    val alarm = state.nextAlarm?.atZone(state.zone)
+    val locale = LocalConfiguration.current.locales[0]
     val lightStart = state.plan.start?.startAt?.let { formatTime(it, state.zone) }
 
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.ui_next_alarm), style = MaterialTheme.typography.titleMedium)
-            Text(
-                alarmTime ?: stringResource(R.string.ui_no_alarm),
-                style = if (alarmTime == null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-            )
-            Hint(R.string.ui_alarm_hint)
-            Text(stringResource(R.string.ui_light_start), style = MaterialTheme.typography.labelLarge)
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            SunriseArtwork(Modifier.matchParentSize())
+            Column(
+                Modifier.fillMaxWidth(.65f).heightIn(min = 170.dp).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+            ) {
+                Text(stringResource(R.string.ui_next_alarm), color = Color(0xFFFFD6B0), style = MaterialTheme.typography.labelLarge)
+                Text(
+                    alarm?.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale))
+                        ?: stringResource(R.string.ui_no_alarm),
+                    color = Color.White,
+                    style = if (alarm == null) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.displayMedium,
+                )
+                Text(
+                    alarm?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale))
+                        ?: stringResource(R.string.ui_set_alarm_hint),
+                    color = Color(0xFFFFEAE3), style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.ui_light_start), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
             Text(lightStart ?: stringResource(R.string.ui_no_start), style = MaterialTheme.typography.titleMedium)
             when (state.plan.status) {
                 PlanStatus.FILTERED -> Hint(R.string.ui_filtered_alarm)
                 PlanStatus.EXPIRED -> Hint(R.string.ui_elapsed_alarm)
                 else -> Unit
             }
+            HorizontalDivider()
             SettingSwitch(
                 label = R.string.ui_sync,
                 description = R.string.ui_sync_hint,
@@ -192,6 +267,7 @@ private fun CanvasCard(state: DashboardState, actions: DashboardActions, recover
             Text(canvas.identity.model)
             Text(stringResource(R.string.ui_firmware, canvas.identity.firmware))
             Text(canvas.host, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Hint(R.string.ui_hardware_limits)
             Hint(R.string.ui_hardware_test_hint)
             Button(
                 onClick = actions::testLight,
@@ -324,6 +400,8 @@ internal fun DashboardCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
